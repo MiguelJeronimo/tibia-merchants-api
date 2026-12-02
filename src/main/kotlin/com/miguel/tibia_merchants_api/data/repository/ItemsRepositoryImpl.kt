@@ -2,12 +2,16 @@ package com.miguel.tibia_merchants_api.data.repository
 
 import com.miguel.tibia_merchants_api.data.remote.wiki.WikiPageDataSource
 import com.miguel.tibia_merchants_api.data.scraper.TibiaWikiScraper
+import com.miguel.tibia_merchants_api.data.scraper.weapons.WeaponCategory
 import com.miguel.tibia_merchants_api.domain.model.ItemEquipment
 import com.miguel.tibia_merchants_api.domain.model.ItemsCatalog
 import com.miguel.tibia_merchants_api.domain.model.Profile
 import com.miguel.tibia_merchants_api.domain.model.Weapons
 import com.miguel.tibia_merchants_api.domain.repository.ItemsRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.apache.logging.log4j.LogManager
 import org.springframework.stereotype.Repository
 
@@ -35,28 +39,37 @@ class ItemsRepositoryImpl(
     }
 
     override suspend fun weapons(name: String): Any? {
-        val html = wiki.getPageHtml(name)
-        return scrape("weapons $name") {
-            val weapons = tibia.weapons(html = html)
-            when (name.lowercase()) {
-                "axe weapons" -> weapons.axesWeapons()
-                "club weapons" -> weapons.clubWeapons()
-                "sword weapons" -> weapons.swordsWeapons()
-                "rods" -> weapons.rods()
-                "wands" -> weapons.wands()
-                "throwing weapons" -> weapons.throwingWeapons()
-                "bows" -> weapons.bows()
-                "bow ammunition" -> weapons.arrows()
-                "crossbows" -> weapons.crowBows()
-                "crossbow ammunition" -> weapons.bolts()
-                "old wands", "old wands (deprecated)" -> weapons.oldWands()
-                else -> null
-            }
-        }
+        val category = WeaponCategory.fromName(name) ?: return null
+        val html = wiki.getPageHtml(category.page)
+        return scrape("weapons \$name") { category.parse(tibia.weapons(html = html)) }
     }
 
-    override suspend fun weapons(): Weapons? =
-        scrape("weapons") { tibia.weapons(html = "").weapons() }
+    /**
+     * Each weapon family lives on its own wiki page, so the aggregate needs several pages.
+     * They are fetched concurrently and each one only once.
+     */
+    override suspend fun weapons(): Weapons? {
+        val pages = coroutineScope {
+            WeaponCategory.aggregatePages
+                .map { page -> async { page to wiki.getPageHtml(page) } }
+                .awaitAll()
+                .toMap()
+        }
+        return scrape("weapons") {
+            fun parser(category: WeaponCategory) = tibia.weapons(html = pages.getValue(category.page))
+            Weapons(
+                bows = parser(WeaponCategory.BOWS).bows(),
+                crossBows = parser(WeaponCategory.CROSSBOWS).crowBows(),
+                arrows = parser(WeaponCategory.BOW_AMMUNITION).arrows(),
+                bolts = parser(WeaponCategory.CROSSBOW_AMMUNITION).bolts(),
+                throwing = parser(WeaponCategory.THROWING).throwingWeapons(),
+                clubs = parser(WeaponCategory.CLUB).clubWeapons(),
+                swords = parser(WeaponCategory.SWORD).swordsWeapons(),
+                axes = parser(WeaponCategory.AXE).axesWeapons(),
+                wands = parser(WeaponCategory.WANDS).wands()
+            )
+        }
+    }
 
     override suspend fun household(name: String): Any? {
         val html = wiki.getPageHtml(name)

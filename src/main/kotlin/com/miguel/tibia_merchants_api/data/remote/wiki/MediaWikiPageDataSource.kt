@@ -29,6 +29,7 @@ class MediaWikiPageDataSource(
                         .queryParam("page", "{page}")
                         .queryParam("prop", "text")
                         .queryParam("format", "json")
+                        .queryParam("redirects", "1") // follow wiki redirects (e.g. "Bows" -> "Distance Weapons")
                         .build(title) // URI template variable => value is properly encoded
                 }
                 .retrieve()
