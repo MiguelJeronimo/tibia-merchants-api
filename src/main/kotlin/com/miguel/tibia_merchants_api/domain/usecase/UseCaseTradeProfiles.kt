@@ -1,20 +1,22 @@
 package com.miguel.tibia_merchants_api.domain.usecase
 
-import com.miguel.tibia_merchants_api.data.repositories.trade.TradeProfilesRepository
-import com.miguel.tibia_merchants_api.domain.models.trade.AddDto
-import com.miguel.tibia_merchants_api.domain.models.trade.TradeProfileParamDto
-import com.miguel.tibia_merchants_api.domain.models.trade.UserPublicProfileDto
-import com.miguel.tibia_merchants_api.domain.models.trade.toDomain
-import com.miguel.tibia_merchants_api.domain.models.trade.toMarketPrice
-import com.miguel.tibia_merchants_api.domain.models.trade.toParams
-import com.miguel.tibia_merchants_api.domain.models.trade.toUserProfileDto
+import com.miguel.tibia_merchants_api.domain.model.trade.AddDto
+import com.miguel.tibia_merchants_api.domain.model.trade.TradeProfileParamDto
+import com.miguel.tibia_merchants_api.domain.model.trade.UserPublicProfileDto
+import com.miguel.tibia_merchants_api.domain.repository.TradeProfilesRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 class UseCaseTradeProfiles(private val repository: TradeProfilesRepository) {
-    suspend fun itemProfile(params: TradeProfileParamDto): AddDto {
-        val itemProfileResponse =  repository.tradeItemProfile(params = params.toParams()).toDomain()
-        val tradePriceProfileResponse = repository.tradeTradePriceProfile(params = params.toParams()).toMarketPrice()
-        itemProfileResponse.marketPrice = tradePriceProfileResponse
-        return itemProfileResponse
+
+    /**
+     * The ad and its market price are independent upstream calls, so they run
+     * concurrently. Structured concurrency cancels the sibling if one fails.
+     */
+    suspend fun itemProfile(params: TradeProfileParamDto): AddDto = coroutineScope {
+        val ad = async { repository.itemProfile(params) }
+        val marketPrice = async { repository.marketPrice(params) }
+        ad.await().copy(marketPrice = marketPrice.await())
     }
 
     suspend fun userProfile(
@@ -22,13 +24,10 @@ class UseCaseTradeProfiles(private val repository: TradeProfilesRepository) {
         productType: String? = null,
         sortType: Int = 3,
         page: Int = 1
-    ): UserPublicProfileDto {
-        val profileResponse = repository.getUserPublicProfile(
-            username = username,
-            sortType = sortType.toString(),
-            page = page.toString(),
-            productType = productType
-        )
-        return profileResponse.toUserProfileDto()
-    }
+    ): UserPublicProfileDto = repository.userPublicProfile(
+        username = username,
+        sortType = sortType,
+        page = page,
+        productType = productType
+    )
 }

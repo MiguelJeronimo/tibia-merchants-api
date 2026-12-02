@@ -1,6 +1,5 @@
 package com.miguel.tibia_merchants_api.security
 
-import com.miguel.tibia_merchants_api.utils.Environment
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -12,7 +11,8 @@ import org.springframework.security.web.server.SecurityWebFilterChain
 
 @Configuration
 @EnableWebFluxSecurity
-class SecurityConfig: Environment() {
+class SecurityConfig {
+    /** Resolves to the `secret` env var when present (see application.properties). */
     @Value("\${tibia.merchants.secret}")
     lateinit var secret: String
     @Value("\${tibia.merchants.pathToken}")
@@ -21,10 +21,10 @@ class SecurityConfig: Environment() {
     lateinit var paths:String
 
     @Bean
-    fun securityConf() = SecurityConf(secret = environment("secret", secret) ?: secret)
+    fun securityConf() = SecurityConf(secret = secret.trim())
 
     @Bean
-    fun securityFilterChain(http: ServerHttpSecurity): SecurityWebFilterChain? {
+    fun securityFilterChain(http: ServerHttpSecurity, securityConf: SecurityConf): SecurityWebFilterChain {
         http.csrf { it.disable() }
             .authorizeExchange {
                 it.pathMatchers(pathToken).permitAll()
@@ -32,7 +32,7 @@ class SecurityConfig: Environment() {
                     .authenticated()//.hasAuthority("ROLE_USER") // endpoint para generar token externo
                 it.anyExchange().authenticated()
             }
-            .addFilterAt(JwtFilter(securityConf()), SecurityWebFiltersOrder.AUTHENTICATION)
+            .addFilterAt(JwtFilter(securityConf), SecurityWebFiltersOrder.AUTHENTICATION)
         return http.build()
     }
 }
