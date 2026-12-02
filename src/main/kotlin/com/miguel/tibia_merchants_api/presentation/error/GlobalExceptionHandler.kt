@@ -1,5 +1,6 @@
 package com.miguel.tibia_merchants_api.presentation.error
 
+import com.miguel.tibia_merchants_api.domain.exception.ExternalServiceException
 import com.miguel.tibia_merchants_api.domain.exception.ResourceNotFoundException
 import com.miguel.tibia_merchants_api.domain.exception.UserProfileNotFoundException
 import com.miguel.tibia_merchants_api.presentation.model.Errors
@@ -34,6 +35,13 @@ class GlobalExceptionHandler {
     fun handleResourceNotFound(e: ResourceNotFoundException): ResponseEntity<Errors> {
         logger.warn(e.message)
         return error(HttpStatus.BAD_REQUEST, "Resource not found")
+    }
+
+    /** An upstream (TibiaWiki / Tibia Trade) is down or unreachable: our gateway problem, not the client's. */
+    @ExceptionHandler(ExternalServiceException::class)
+    fun handleExternalService(e: ExternalServiceException): ResponseEntity<Errors> {
+        logger.error("External service failure: {}", e.message)
+        return error(HttpStatus.BAD_GATEWAY, "External service unavailable, try again later")
     }
 
     /**

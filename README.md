@@ -152,6 +152,15 @@ export SERVER_PORT=8080
 
 # Nivel de logging (DEBUG, INFO, WARN, ERROR)
 export LOG_LEVEL=INFO
+
+# Tibia Trade (OBLIGATORIAS: la app no arranca si falta alguna)
+export url_trade=...               # URL base de la API de Tibia Trade
+export url_trade_img=...           # prefijo de imágenes de ítems
+export url_trade_house_img=...     # prefijo de imágenes de casas
+export url_trade_house_screens=... # prefijo de screenshots de casas
+
+# Secreto JWT (opcional en local, obligatorio en producción)
+export secret=...
 ```
 
 ### Archivo application.properties

@@ -12,6 +12,7 @@ import com.miguel.tibia_merchants_api.data.remote.trade.dto.TradeBatchResponse
 import com.miguel.tibia_merchants_api.data.remote.trade.dto.TradeCatalogResponse
 import com.miguel.tibia_merchants_api.data.remote.trade.dto.TradeHighlightedBatchResponse
 import com.miguel.tibia_merchants_api.data.remote.trade.dto.TradeHighlightedCatalogResponse
+import com.miguel.tibia_merchants_api.domain.exception.ExternalServiceException
 import com.miguel.tibia_merchants_api.domain.exception.ResourceNotFoundException
 import com.miguel.tibia_merchants_api.domain.model.trade.AllItems
 import com.miguel.tibia_merchants_api.domain.model.trade.TcPriceDto
@@ -23,6 +24,7 @@ import org.apache.logging.log4j.LogManager
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Repository
 import org.springframework.web.reactive.function.client.WebClient
+import org.springframework.web.reactive.function.client.WebClientRequestException
 import org.springframework.web.reactive.function.client.bodyToMono
 import java.net.URI
 import java.net.URLEncoder
@@ -91,6 +93,10 @@ class TradeRepositoryImpl(
                 .awaitSingle()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: WebClientRequestException) {
+            // Connection refused, DNS, TLS, timeout...: Tibia Trade is unreachable, not "not found".
+            logger.error("{}: Tibia Trade unreachable at {}", errorMessage, baseUrl, e)
+            throw ExternalServiceException("$errorMessage: ${e.message}", e)
         } catch (e: Exception) {
             logger.error("{}: {}", errorMessage, e.message)
             throw ResourceNotFoundException("$errorMessage: ${e.message}", e)

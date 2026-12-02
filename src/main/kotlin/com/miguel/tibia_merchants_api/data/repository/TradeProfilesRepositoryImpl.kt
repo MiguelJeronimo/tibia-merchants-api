@@ -14,6 +14,7 @@ import com.miguel.tibia_merchants_api.data.remote.trade.dto.TradeBatchDirectInpu
 import com.miguel.tibia_merchants_api.data.remote.trade.dto.TradePublicProfileData
 import com.miguel.tibia_merchants_api.data.remote.trade.dto.toItemsMap
 import com.miguel.tibia_merchants_api.data.remote.trade.dto.toMarketMap
+import com.miguel.tibia_merchants_api.domain.exception.ExternalServiceException
 import com.miguel.tibia_merchants_api.domain.exception.ResourceNotFoundException
 import com.miguel.tibia_merchants_api.domain.exception.UserProfileNotFoundException
 import com.miguel.tibia_merchants_api.domain.model.trade.AddDto
@@ -26,6 +27,7 @@ import org.apache.logging.log4j.LogManager
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Repository
 import org.springframework.web.reactive.function.client.WebClient
+import org.springframework.web.reactive.function.client.WebClientRequestException
 import org.springframework.web.reactive.function.client.bodyToMono
 import reactor.core.publisher.Mono
 import java.net.URI
@@ -88,15 +90,20 @@ class TradeProfilesRepositoryImpl(
         val json = input.toJson()
         logger.info("URL: {}/{}?batch=1&input={}", baseUrl, procedure, json)
         val encoded = URLEncoder.encode(json, StandardCharsets.UTF_8)
-        return webClient.get()
-            .uri(URI.create("$baseUrl/$procedure?batch=1&input=$encoded"))
-            .retrieve()
-            .onStatus({ !it.is2xxSuccessful }) { response ->
-                response.bodyToMono<String>()
-                    .defaultIfEmpty("")
-                    .flatMap { body -> Mono.error(onError(response.statusCode().toString(), body)) }
-            }
-            .bodyToMono<T>()
-            .awaitSingle()
+        return try {
+            webClient.get()
+                .uri(URI.create("$baseUrl/$procedure?batch=1&input=$encoded"))
+                .retrieve()
+                .onStatus({ !it.is2xxSuccessful }) { response ->
+                    response.bodyToMono<String>()
+                        .defaultIfEmpty("")
+                        .flatMap { body -> Mono.error(onError(response.statusCode().toString(), body)) }
+                }
+                .bodyToMono<T>()
+                .awaitSingle()
+        } catch (e: WebClientRequestException) {
+            logger.error("Tibia Trade unreachable at {} ({})", baseUrl, procedure, e)
+            throw ExternalServiceException("Tibia Trade unreachable: ${e.message}", e)
+        }
     }
 }

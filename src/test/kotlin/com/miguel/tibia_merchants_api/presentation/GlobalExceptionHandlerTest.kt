@@ -46,8 +46,18 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    fun `unexpected exception maps to 500`() {
+    fun `unreachable upstream maps to 502`() {
         client(vocations = FakeVocationsRepository(failWith = ExternalServiceException("wiki down")))
+            .get().uri("/api/v1/vocations").exchange()
+            .expectStatus().isEqualTo(502)
+            .expectBody()
+            .jsonPath("$.statusCode").isEqualTo(502)
+            .jsonPath("$.error").isEqualTo("External service unavailable, try again later")
+    }
+
+    @Test
+    fun `unexpected exception maps to 500`() {
+        client(vocations = FakeVocationsRepository(failWith = IllegalStateException("boom")))
             .get().uri("/api/v1/vocations").exchange()
             .expectStatus().is5xxServerError
             .expectBody()

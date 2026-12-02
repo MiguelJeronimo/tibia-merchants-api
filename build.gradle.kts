@@ -25,6 +25,7 @@ dependencies {
 	//librery to restcontroller
 	//implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-webflux")
+	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("com.networknt:json-schema-validator:1.5.8")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	//Corrutinas

@@ -16,7 +16,15 @@ import org.springframework.test.web.reactive.server.expectBody
  * Boots the whole context: proves the Spring wiring (no Koin) and the JWT chain.
  * Only the vocations repository is replaced so no request reaches TibiaWiki.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = [
+        "url_trade=http://trade.test",
+        "url_trade_img=http://img.test/",
+        "url_trade_house_img=http://house.test/",
+        "url_trade_house_screens=http://screens.test/"
+    ]
+)
 @AutoConfigureWebTestClient
 class ApplicationIntegrationTest(@Autowired private val client: WebTestClient) {
 
