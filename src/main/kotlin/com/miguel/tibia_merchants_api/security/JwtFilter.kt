@@ -1,7 +1,7 @@
 package com.miguel.tibia_merchants_api.security
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.miguel.tibia_merchants_api.domain.models.ErrorAutorizer
+import com.miguel.tibia_merchants_api.presentation.model.ErrorAutorizer
 import org.apache.logging.log4j.LogManager
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
