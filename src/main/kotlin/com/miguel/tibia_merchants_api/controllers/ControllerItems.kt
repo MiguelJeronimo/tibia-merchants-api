@@ -46,7 +46,6 @@ class ControllerItems: KoinComponent {
             logger.info("init petition")
             if (title != null && name != null){
                 val repository = useCaseItems.type(title, name)
-                println("REPOSITY"+repository)
                 if (repository != null){
                     val response = Response(200, repository)
                     logger.info("Response succeful....")
@@ -59,13 +58,13 @@ class ControllerItems: KoinComponent {
             } else {
                 val error = Errors(400, "Error send data: ")
                 logger.error("Error: $bodyItems")
-                error
+                ResponseEntity.badRequest().body(error)
             }
         }catch(e:Exception){
             logger.fatal("Error: ${e.message}")
             val error = Errors(500, "Fatal Error, contact to support")
             ResponseEntity.internalServerError().body(error)
-        } as ResponseEntity<out Any?>
+        }
     }
 
 
@@ -88,12 +87,12 @@ class ControllerItems: KoinComponent {
             } else {
                 val error = Errors(400, "Error send data: ")
                 logger.error("Error: $name")
-                error
+                ResponseEntity.badRequest().body(error)
             }
         }catch(e:Exception){
             logger.fatal("Error: ${e.message}")
             val error = Errors(500, "Fatal Error, contact to support")
             ResponseEntity.internalServerError().body(error)
-        } as ResponseEntity<out Any?>
+        }
     }
 }

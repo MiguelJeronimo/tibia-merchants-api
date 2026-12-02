@@ -4,7 +4,7 @@ enum class Constants(
     val route:String
 ){
     JsonSchemaToken(
-        route = "/scha/vaemlidate_token_schema.json"
+        route = "/schema/validate_token_schema.json"
     ),
     UrlTrade(route = ""),
     UrlTradeImg(route = ""),

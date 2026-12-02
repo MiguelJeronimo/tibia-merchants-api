@@ -24,9 +24,6 @@ class SecurityConfig: Environment() {
     fun securityConf() = SecurityConf(secret = environment("secret", secret) ?: secret)
 
     @Bean
-    fun jwtFilter() = JwtFilter(securityConf())
-
-    @Bean
     fun securityFilterChain(http: ServerHttpSecurity): SecurityWebFilterChain? {
         http.csrf { it.disable() }
             .authorizeExchange {
@@ -35,7 +32,7 @@ class SecurityConfig: Environment() {
                     .authenticated()//.hasAuthority("ROLE_USER") // endpoint para generar token externo
                 it.anyExchange().authenticated()
             }
-            .addFilterAt(jwtFilter(), SecurityWebFiltersOrder.AUTHENTICATION)
+            .addFilterAt(JwtFilter(securityConf()), SecurityWebFiltersOrder.AUTHENTICATION)
         return http.build()
     }
 }

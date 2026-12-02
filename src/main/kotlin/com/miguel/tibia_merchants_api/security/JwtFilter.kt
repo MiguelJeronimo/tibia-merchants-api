@@ -8,13 +8,16 @@ import org.springframework.http.MediaType
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.ReactiveSecurityContextHolder
-import org.springframework.stereotype.Component
 import org.springframework.web.server.ServerWebExchange
 import org.springframework.web.server.WebFilter
 import org.springframework.web.server.WebFilterChain
 import reactor.core.publisher.Mono
 
-@Component
+/**
+ * Not a Spring bean on purpose: WebFlux registers every WebFilter bean in the global
+ * HTTP chain, so exposing it as a bean would run it twice (global + security chain).
+ * It is only wired into the SecurityWebFilterChain in [SecurityConfig].
+ */
 class JwtFilter(private val securityConf: SecurityConf): WebFilter {
     private val  mapper = ObjectMapper()
     private val logger = LogManager.getLogger(JwtFilter::class.java)
