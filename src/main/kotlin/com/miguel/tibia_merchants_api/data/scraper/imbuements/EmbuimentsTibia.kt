@@ -17,24 +17,31 @@ class EmbuimentsTibia(scrapper: Scrapper, html:  String) {
     private val modelList = ArrayList<EmbuimentsAttributes>()
 
     fun embuiments(): Imbuements {
-        val nodes = request.getElementById("content")?.children()
-        walkTree(nodes =  nodes, list = modelList)
+        // The MediaWiki parse API returns only the article fragment (div.mw-parser-output),
+        // not the full page, so there is no #content element: fall back to the fragment root.
+        val root = request.getElementById("content")
+            ?: request.selectFirst("div.mw-parser-output")
+            ?: request.body()
+        walkTree(nodes = root.children(), list = modelList)
         val list = modelList.distinctBy { it.name }
         return model.apply { this.embuiments = list as ArrayList}
     }
 
-    private fun walkTree(nodes: Elements?, list: ArrayList<EmbuimentsAttributes>, map: HashMap<String, String> = HashMap()){
-        for (node in nodes!!){
+    private fun walkTree(nodes: Elements, list: ArrayList<EmbuimentsAttributes>, map: HashMap<String, String> = HashMap()){
+        for (node in nodes){
             when{
                 node.tagName() == "h4"->{
-                    if (node.child(0).text() != "References"){
-                        map["name"] = node.child(0).text()
+                    // Old markup: <h4><span class="mw-headline">X</span></h4>; new markup: <h4 id="X">X</h4>
+                    val name = (node.selectFirst(".mw-headline") ?: node).text()
+                    if (name.isNotBlank() && name != "References"){
+                        map["name"] = name
                     }
                 }
-                node.tagName() == "figure" && node.className() == "mw-default-size mw-halign-left"->{
-                    map["img"] = node.select("img").attr("data-src")
+                node.tagName() == "figure" && node.hasClass("mw-halign-left")->{
+                    val img = node.selectFirst("img")
+                    map["img"] = img?.attr("data-src")?.ifBlank { img.attr("src") }.orEmpty()
                 }
-                node.className() == "wikitable sortable"->{
+                node.hasClass("wikitable") && node.hasClass("sortable")->{
                     val tbody = node.children()
                     val tr = tbody.select("tr").first()?.select("th")?.first()
                     if (tr?.text() == "Imbuement Name"){

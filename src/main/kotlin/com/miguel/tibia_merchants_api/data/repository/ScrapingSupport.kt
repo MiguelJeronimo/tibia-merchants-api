@@ -21,6 +21,6 @@ internal suspend fun <T> scrapeOrNull(
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    logger.error("Error scraping {}: {}", label, e.message)
+    logger.error("Error scraping {}", label, e) // full stack trace, e.message is often null (NPE)
     null
 }
