@@ -39,7 +39,7 @@ Una API REST potente para acceder a datos de TibiaWiki. Proporciona información
 - ⚡ Operaciones asincrónicas con corrutinas de Kotlin
 - 🏗️ Arquitectura limpia con patrón Clean Architecture (Use Cases)
 - 🧹 Validación de esquemas JSON
-- 📦 Inyección de dependencias con Koin
+- 📦 Inyección de dependencias nativa de Spring (constructor injection)
 - 🐳 Dockerizado para fácil despliegue
 - 📊 Logging detallado con Log4j2
 - 🛡️ Spring Security integrado
@@ -55,7 +55,6 @@ Una API REST potente para acceder a datos de TibiaWiki. Proporciona información
 ### Librerías
 - **JWT (JJWT)** 0.13.0 - Generación y validación de tokens
 - **JSoup** 1.16.1 - Parsing de HTML (web scraping)
-- **Koin** 3.0.1 - Inyección de dependencias
 - **Kotlinx Coroutines** 1.6.4 - Programación asincrónica
 - **JSON Schema Validator** 1.5.8 - Validación de schemas
 
@@ -153,6 +152,15 @@ export SERVER_PORT=8080
 
 # Nivel de logging (DEBUG, INFO, WARN, ERROR)
 export LOG_LEVEL=INFO
+
+# Tibia Trade (OBLIGATORIAS: la app no arranca si falta alguna)
+export url_trade=...               # URL base de la API de Tibia Trade
+export url_trade_img=...           # prefijo de imágenes de ítems
+export url_trade_house_img=...     # prefijo de imágenes de casas
+export url_trade_house_screens=... # prefijo de screenshots de casas
+
+# Secreto JWT (opcional en local, obligatorio en producción)
+export secret=...
 ```
 
 ### Archivo application.properties
@@ -712,14 +720,24 @@ tibia-merchants-api/
 ├── src/
 │   ├── main/
 │   │   ├── kotlin/com/miguel/tibia_merchants_api/
-│   │   │   ├── controllers/           # Controladores REST
-│   │   │   ├── domain/
-│   │   │   │   ├── models/           # Modelos de datos
-│   │   │   │   └── usecase/          # Casos de uso (lógica)
-│   │   │   ├── data/
-│   │   │   │   ├── network/          # Llamadas HTTP
-│   │   │   │   └── repositories/     # Acceso a datos
-│   │   │   ├── security/             # Configuración de seguridad
+│   │   │   ├── domain/               # Núcleo: sin dependencias de Spring ni de red
+│   │   │   │   ├── model/            # Entidades
+│   │   │   │   ├── repository/       # Contratos (interfaces) de repositorios
+│   │   │   │   ├── usecase/          # Casos de uso
+│   │   │   │   └── exception/        # Errores de dominio
+│   │   │   ├── data/                 # Implementaciones (@Repository)
+│   │   │   │   ├── repository/       # Implementaciones de los contratos del dominio
+│   │   │   │   ├── remote/wiki/      # Cliente MediaWiki (WebClient)
+│   │   │   │   ├── remote/trade/     # Tibia Trade: DTOs, params, propiedades
+│   │   │   │   ├── scraper/          # Scrapers Jsoup de TibiaWiki
+│   │   │   │   └── mapper/           # DTO -> dominio
+│   │   │   ├── presentation/
+│   │   │   │   ├── controller/       # Controladores REST
+│   │   │   │   ├── model/            # Response / Errors / requests
+│   │   │   │   ├── error/            # @RestControllerAdvice centralizado
+│   │   │   │   └── validation/       # Validación JSON Schema
+│   │   │   ├── config/               # Beans: WebClients, casos de uso, dispatchers
+│   │   │   ├── security/             # Configuración de seguridad (JWT)
 │   │   │   └── utils/                # Utilidades
 │   │   ├── resources/
 │   │   │   ├── application.properties

@@ -1,17 +1,10 @@
 package com.miguel.tibia_merchants_api.domain.usecase
 
-import com.miguel.tibia_merchants_api.data.repositories.NPCRepository
-import com.miguel.tibia_merchants_api.data.repositories.wikipediaapi.RepositoryWikiTibia
-import com.miguel.tibia_merchants_api.domain.models.npc.NPCInfo
+import com.miguel.tibia_merchants_api.domain.model.npc.NPCInfo
+import com.miguel.tibia_merchants_api.domain.repository.NPCRepository
 
-class UseCaseNPC(private val repository: NPCRepository, private val repositoryWikiTibia: RepositoryWikiTibia) {
-    suspend fun npc(name:String): Any? {
-        return repository.npc(name)
-    }
+class UseCaseNPC(private val repository: NPCRepository) {
+    suspend fun npc(name: String): Any? = repository.npc(name)
 
-    suspend fun npcInfo(name:String): NPCInfo? {
-        val response = repositoryWikiTibia.getWikiContent(name)
-        val html = response.parse?.text?.content.toString()
-        return repository.npcInfo(name = name, html = html)
-    }
+    suspend fun npcInfo(name: String): NPCInfo? = repository.npcInfo(name)
 }
